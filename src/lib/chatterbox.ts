@@ -25,6 +25,17 @@ export async function generateSpeech({
   repetitionPenalty = 1.2,
   normLoudness = true,
 }: GenerateSpeechParams): Promise<Buffer> {
+  if (!process.env.CHATTERBOX_API_URL || !process.env.CHATTERBOX_API_KEY) {
+    // Fails fast with a clear message instead of silently fetching
+    // "undefined/generate" and surfacing a generic network error further
+    // up the stack - this is a separate infra dependency (a Modal-hosted
+    // Chatterbox deployment) from Whop billing, and has to be deployed
+    // and configured on its own; see chatterbox_tts.py / the README.
+    throw new Error(
+      'CHATTERBOX_API_URL / CHATTERBOX_API_KEY are not configured - deploy chatterbox_tts.py to Modal and set both env vars before custom voice generation (live calls or previews) can work.'
+    )
+  }
+
   const response = await fetch(`${process.env.CHATTERBOX_API_URL}/generate`, {
     method: 'POST',
     headers: {

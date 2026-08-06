@@ -35,11 +35,21 @@ type Props = {
   /** null = stock voice */
   value: string | null
   onChange: (voiceId: string | null) => void
+  /** When true, don't auto-apply the assistant's currently saved voice on
+   * load - the caller has already set `value` deliberately (e.g. from a
+   * "Use on agent" deep link) and it shouldn't be clobbered. */
+  skipServerSync?: boolean
 }
 
 const STOCK_VOICE_VALUE = '__stock__'
 
-const VoicePicker = ({ user, assistantId, value, onChange }: Props) => {
+const VoicePicker = ({
+  user,
+  assistantId,
+  value,
+  onChange,
+  skipServerSync,
+}: Props) => {
   const [customVoices, setCustomVoices] = useState<VoiceSummary[]>([])
   const [systemVoices, setSystemVoices] = useState<VoiceSummary[]>([])
   const [loading, setLoading] = useState(true)
@@ -60,9 +70,12 @@ const VoicePicker = ({ user, assistantId, value, onChange }: Props) => {
 
       // Only auto-apply the server's current selection once, on first
       // load for the edit flow - don't stomp on a value the user then
-      // changes themselves on a later refetch.
+      // changes themselves on a later refetch, or one the caller has
+      // already deliberately set (skipServerSync).
       if (assistantId && !hasAppliedServerValue) {
-        if (data.currentVoiceId) onChange(data.currentVoiceId)
+        if (!skipServerSync && data.currentVoiceId) {
+          onChange(data.currentVoiceId)
+        }
         setHasAppliedServerValue(true)
       }
     } catch (error) {

@@ -94,9 +94,15 @@ export async function POST(
     })
   } catch (error) {
     console.error(`Voice preview generation failed for ${voiceId}:`, error)
-    return Response.json(
-      { error: 'Failed to generate preview. Please try again.' },
-      { status: 502 }
-    )
+
+    // Surface the specific "Chatterbox isn't configured" case verbatim -
+    // it's actionable and safe to show (no secrets), unlike a generic
+    // failure that just says "try again" when retrying can't help.
+    const message =
+      error instanceof Error && error.message.includes('CHATTERBOX_API')
+        ? error.message
+        : 'Failed to generate preview. Please try again.'
+
+    return Response.json({ error: message }, { status: 502 })
   }
 }

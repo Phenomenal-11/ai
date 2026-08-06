@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { MoreHorizontal, Pause, Play, Trash2, Wand2 } from "lucide-react";
+import Link from "next/link";
+import { Bot, MoreHorizontal, Pause, Play, Trash2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -122,6 +123,20 @@ export function VoiceCard({ voice, onDeleted }: VoiceCardProps) {
       </div>
 
       <div className="ml-1 flex shrink-0 items-center gap-1 lg:ml-3 lg:gap-2">
+        <Link href={`/ai-agents?voiceId=${voice.id}`}>
+          <Button variant="outline" size="sm" className="hidden rounded-full lg:inline-flex">
+            <Bot className="size-4" />
+            Use on agent
+          </Button>
+          <Button
+            variant="outline"
+            size="icon-sm"
+            className="rounded-full lg:hidden"
+            title="Use on agent"
+          >
+            <Bot className="size-4" />
+          </Button>
+        </Link>
         <Button
           variant="outline"
           size="icon-sm"
