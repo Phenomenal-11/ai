@@ -46,6 +46,14 @@ export async function createCheckout({
       currency,
       ...(planType === 'renewal'
         ? {
+            // Whop's `renewal` plans have two independent price fields -
+            // `initial_price` (charged at signup) and `renewal_price`
+            // (charged every billing_period thereafter). Leaving
+            // renewal_price unset caused Whop to reject the whole plan
+            // ("The plan must be $1.00") since it has no free-trial /
+            // discounted-first-period use case here - both should just
+            // be the same flat price.
+            renewal_price: price,
             billing_period: billingPeriodDays ?? 30,
             product: {
               title: productTitle!,
