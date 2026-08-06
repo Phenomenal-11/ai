@@ -1,6 +1,16 @@
 import { prisma } from '@/lib/prismaClient'
 import { onAuthenticateUser } from '@/actions/auth'
 
+const voiceSelect = {
+  id: true,
+  name: true,
+  description: true,
+  category: true,
+  language: true,
+  variant: true,
+  createdAt: true,
+} as const
+
 export async function GET(request: Request) {
   const currentUser = await onAuthenticateUser()
   if (!currentUser.user) {
@@ -10,18 +20,16 @@ export async function GET(request: Request) {
   const url = new URL(request.url)
   const assistantId = url.searchParams.get('assistantId')
 
-  const [voices, currentConfig] = await Promise.all([
+  const [custom, system, currentConfig] = await Promise.all([
     prisma.voice.findMany({
       where: { userId: currentUser.user.id, variant: 'CUSTOM' },
       orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        name: true,
-        description: true,
-        category: true,
-        language: true,
-        createdAt: true,
-      },
+      select: voiceSelect,
+    }),
+    prisma.voice.findMany({
+      where: { variant: 'SYSTEM' },
+      orderBy: { name: 'asc' },
+      select: voiceSelect,
     }),
     assistantId
       ? prisma.agentVoiceConfig.findUnique({
@@ -36,5 +44,12 @@ export async function GET(request: Request) {
       ? currentConfig.voiceId
       : null
 
-  return Response.json({ voices, currentVoiceId }, { status: 200 })
+  // `voices` keeps the flat custom+system list for callers (like
+  // VoicePicker) that just need something to populate a single dropdown
+  // with; `custom`/`system` are the same data pre-split for the voices
+  // library page, which renders them as two separate sections.
+  return Response.json(
+    { voices: [...custom, ...system], custom, system, currentVoiceId },
+    { status: 200 }
+  )
 }

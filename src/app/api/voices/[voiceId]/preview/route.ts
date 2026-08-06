@@ -51,10 +51,16 @@ export async function POST(
 
   const voice = await prisma.voice.findUnique({
     where: { id: voiceId },
-    select: { userId: true, r2ObjectKey: true },
+    select: { userId: true, variant: true, r2ObjectKey: true },
   })
 
-  if (!voice || voice.userId !== currentUser.user.id) {
+  if (!voice) {
+    return Response.json({ error: 'Voice not found' }, { status: 404 })
+  }
+
+  // SYSTEM (built-in) voices are shared - only CUSTOM (cloned) voices are
+  // ownership-checked.
+  if (voice.variant === 'CUSTOM' && voice.userId !== currentUser.user.id) {
     return Response.json({ error: 'Voice not found' }, { status: 404 })
   }
 

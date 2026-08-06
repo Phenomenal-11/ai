@@ -69,6 +69,11 @@ export function VoicePreviewDialog({
 
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
+        if (body.error === "SUBSCRIPTION_REQUIRED") {
+          throw new Error(
+            "Custom voice cloning is a paid add-on. Upgrade to generate previews."
+          );
+        }
         throw new Error(body.error ?? "Failed to generate preview");
       }
 

@@ -4,7 +4,9 @@ import { Button } from '@/components/ui/button'
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
@@ -17,6 +19,12 @@ import CustomVoiceAddonModal from '@/components/ReusableComponent/CustomVoiceAdd
 type VoiceSummary = {
   id: string
   name: string
+}
+
+type VoicesResponse = {
+  custom: VoiceSummary[]
+  system: VoiceSummary[]
+  currentVoiceId: string | null
 }
 
 type Props = {
@@ -32,7 +40,8 @@ type Props = {
 const STOCK_VOICE_VALUE = '__stock__'
 
 const VoicePicker = ({ user, assistantId, value, onChange }: Props) => {
-  const [voices, setVoices] = useState<VoiceSummary[]>([])
+  const [customVoices, setCustomVoices] = useState<VoiceSummary[]>([])
+  const [systemVoices, setSystemVoices] = useState<VoiceSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [uploadOpen, setUploadOpen] = useState(false)
   const [addonModalOpen, setAddonModalOpen] = useState(false)
@@ -45,9 +54,9 @@ const VoicePicker = ({ user, assistantId, value, onChange }: Props) => {
       const res = await fetch(`/api/voices${params}`)
       if (!res.ok) return
 
-      const data: { voices: VoiceSummary[]; currentVoiceId: string | null } =
-        await res.json()
-      setVoices(data.voices)
+      const data: VoicesResponse = await res.json()
+      setCustomVoices(data.custom)
+      setSystemVoices(data.system)
 
       // Only auto-apply the server's current selection once, on first
       // load for the edit flow - don't stomp on a value the user then
@@ -120,14 +129,26 @@ const VoicePicker = ({ user, assistantId, value, onChange }: Props) => {
               Stock voice (default)
             </span>
           </SelectItem>
-          {voices.map((voice) => (
-            <SelectItem
-              key={voice.id}
-              value={voice.id}
-            >
-              {voice.name}
-            </SelectItem>
-          ))}
+          {customVoices.length > 0 && (
+            <SelectGroup>
+              <SelectLabel>Your cloned voices</SelectLabel>
+              {customVoices.map((voice) => (
+                <SelectItem key={voice.id} value={voice.id}>
+                  {voice.name}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          )}
+          {systemVoices.length > 0 && (
+            <SelectGroup>
+              <SelectLabel>Built-in voices</SelectLabel>
+              {systemVoices.map((voice) => (
+                <SelectItem key={voice.id} value={voice.id}>
+                  {voice.name}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          )}
         </SelectContent>
       </Select>
 
@@ -150,7 +171,10 @@ const VoicePicker = ({ user, assistantId, value, onChange }: Props) => {
         open={uploadOpen}
         onOpenChange={setUploadOpen}
         onCreated={(voice) => {
-          setVoices((prev) => [{ id: voice.id, name: voice.name }, ...prev])
+          setCustomVoices((prev) => [
+            { id: voice.id, name: voice.name },
+            ...prev,
+          ])
           onChange(voice.id)
         }}
         onSubscriptionRequired={() => setAddonModalOpen(true)}

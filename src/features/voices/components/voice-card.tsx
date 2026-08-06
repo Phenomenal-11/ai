@@ -26,7 +26,7 @@ import { VoiceAvatar } from "@/components/voice-avatar/voice-avatar";
 import { VOICE_CATEGORY_LABELS } from "@/lib/voiceCategories";
 import { useAudioPlayback } from "@/hooks/use-audio-playback";
 import { VoicePreviewDialog } from "./voice-preview-dialog";
-import type { VoiceCategory } from "@/generated/prisma/enums";
+import type { VoiceCategory, VoiceVariant } from "@/generated/prisma/enums";
 
 export type VoiceItem = {
   id: string;
@@ -34,6 +34,7 @@ export type VoiceItem = {
   description: string | null;
   category: VoiceCategory;
   language: string;
+  variant: VoiceVariant;
   createdAt: string | Date;
 };
 
@@ -148,16 +149,19 @@ export function VoiceCard({ voice, onDeleted }: VoiceCardProps) {
               <Wand2 className="size-4 text-foreground" />
               <span className="font-medium">Test with custom text</span>
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => setShowDeleteDialog(true)}
-              className="text-destructive focus:text-destructive"
-            >
-              <Trash2 className="size-4 text-destructive" />
-              <span className="font-medium">Delete voice</span>
-            </DropdownMenuItem>
+            {voice.variant === "CUSTOM" && (
+              <DropdownMenuItem
+                onClick={() => setShowDeleteDialog(true)}
+                className="text-destructive focus:text-destructive"
+              >
+                <Trash2 className="size-4 text-destructive" />
+                <span className="font-medium">Delete voice</span>
+              </DropdownMenuItem>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
 
+        {voice.variant === "CUSTOM" && (
         <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
           <AlertDialogContent>
             <AlertDialogHeader>
@@ -183,6 +187,7 @@ export function VoiceCard({ voice, onDeleted }: VoiceCardProps) {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+        )}
       </div>
 
       <VoicePreviewDialog
